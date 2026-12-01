@@ -1,4 +1,4 @@
-"""Minimal Connect 4 board, always stored from the side-to-move's point of view."""
+"""converts input move string into a board stored from the side-to-move's point of view."""
 from __future__ import annotations
 
 from dataclasses import dataclass

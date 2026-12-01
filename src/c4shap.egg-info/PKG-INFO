@@ -1,0 +1,13 @@
+Metadata-Version: 2.4
+Name: c4shap
+Version: 0.3.0
+Summary: Exact Shapley-value explanations for an AlphaZero Connect 4 network
+Requires-Python: >=3.10
+Requires-Dist: numpy
+Requires-Dist: matplotlib
+Provides-Extra: az
+Requires-Dist: torch; extra == "az"
+Requires-Dist: safetensors; extra == "az"
+Requires-Dist: huggingface_hub; extra == "az"
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"

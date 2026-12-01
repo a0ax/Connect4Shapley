@@ -76,10 +76,28 @@ def test_columns_and_cells_on_an_additive_model():
         c = int(label.split()[1]) - 1
         assert phi == pytest.approx(W[c] * b.grid[:, c].sum())
     by_cell = explain(ColumnWeights(W), b, target="value", players="cells")
+    occupied = set(zip(*np.nonzero(b.grid)))
     for phi, [(r, c)] in zip(by_cell.phi, by_cell.members):
-        assert phi == pytest.approx(W[c] * b.grid[r, c])
+        contribution = b.grid[r, c] if (r, c) in occupied else 1
+        assert phi == pytest.approx(W[c] * contribution)
     for e in (by_col, by_cell):
         assert e.phi.sum() == pytest.approx(e.full - e.base)
+
+
+def test_cells_include_only_next_empty_or_empty_column_start():
+    b = Board.from_moves("1122")
+    e = explain(ColumnWeights(W), b, target="value", players="cells")
+
+    occupied = {(r, c) for r, c in zip(*np.nonzero(b.grid))}
+    eligible = set()
+    for c in range(7):
+        stones = np.flatnonzero(b.grid[:, c] != 0)
+        r = int(stones.min()) - 1 if stones.size else 5
+        if r >= 0:
+            eligible.add((r, c))
+
+    actual = {member[0] for member in e.members}
+    assert actual == occupied | eligible
 
 
 def test_policy_target_defaults_to_the_networks_top_move():
@@ -97,3 +115,20 @@ def test_policy_target_defaults_to_the_networks_top_move():
 def test_too_many_players():
     with pytest.raises(ValueError, match="columns"):
         explain(ColumnWeights(W), Board.from_moves("44533126451234567"), players="cells")
+
+
+def test_empty_cell_values_are_drawn_in_plot():
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Rectangle
+
+    from c4shap.viz import plot
+
+    b = Board.from_moves("1122")
+    e = explain(ColumnWeights(W), b, target="value", players="cells")
+    fig = plot(e)
+
+    rect_count = sum(isinstance(patch, Rectangle) and abs(patch.get_width() - 0.88) < 1e-9
+                     for patch in fig.axes[0].patches)
+    empty_count = sum(b.grid[r, c] == 0 for r, c in {member[0] for member in e.members})
+    assert rect_count == empty_count
+    plt.close(fig)

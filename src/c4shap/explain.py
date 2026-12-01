@@ -66,11 +66,19 @@ def settle_columns(grids: np.ndarray) -> np.ndarray:
 def _players(grid: np.ndarray, kind: str):
     if kind == "columns":
         cols = [c for c in range(COLS) if (grid[:, c] != 0).any()]
-        return ([[(int(r), c) for r in np.nonzero(grid[:, c])[0]] for c in cols],
+        return ([[ (int(r), c) for r in np.nonzero(grid[:, c])[0]] for c in cols],
                 [f"col {c + 1}" for c in cols])
     if kind == "cells":
-        cells = [(int(r), int(c)) for r, c in zip(*np.nonzero(grid))]
-        return [[x] for x in cells], [f"{'abcdefg'[c]}{ROWS - r}" for r, c in cells]
+        occupied = [(int(r), int(c)) for r, c in zip(*np.nonzero(grid))]
+        empty = []
+        for c in range(COLS):
+            stones = np.flatnonzero(grid[:, c] != 0)
+            r = int(stones.min()) - 1 if stones.size else ROWS - 1
+            if 0 <= r < ROWS:
+                empty.append((r, c))
+        cells = occupied + empty
+        labels = [f"{'abcdefg'[c]}{ROWS - r}" for r, c in cells]
+        return [[x] for x in cells], labels
     raise ValueError(f"players must be 'columns' or 'cells', not {kind!r}")
 
 
@@ -90,9 +98,12 @@ def explain(model, board: Board, *, target: str = "policy", move: int | None = N
     masks = np.arange(1 << n)
     boards = np.repeat(grid[None], len(masks), axis=0)
     for j, cells in enumerate(members):
-        gone = ((masks >> j) & 1) == 0
+        kept = ((masks >> j) & 1) == 1
         for r, c in cells:
-            boards[gone, r, c] = 0
+            if grid[r, c] == 0:
+                boards[kept, r, c] = 1
+            else:
+                boards[~kept, r, c] = 0
     probs, values = model.evaluate(settle_columns(boards), board.ply)
     v = values if target == "value" else probs[:, move]
 

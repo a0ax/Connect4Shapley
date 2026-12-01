@@ -27,8 +27,8 @@ def main(argv=None):
                                  "The side to move is the one explained.")
     p.add_argument("--target", choices=["policy", "value"], default="policy")
     p.add_argument("--move", type=int, help="column 1-7 whose probability to explain (default: the network's pick)")
-    p.add_argument("--players", choices=["columns", "cells"], default="columns",
-                   help="columns = 7 players at most (fast); cells = one per piece, up to 16 pieces")
+    p.add_argument("--players", choices=["columns", "cells"], default="cells",
+                   help="columns = 7 players at most (fast); cells = pieces plus playable empty spaces, up to 16 players")
     p.add_argument("--device", default="cpu")
     p.add_argument("--out", help="save a heatmap PNG")
     a = p.parse_args(argv)

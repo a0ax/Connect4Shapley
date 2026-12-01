@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import matplotlib.pyplot as plt
-from matplotlib.patches import Circle
+from matplotlib.patches import Circle, Rectangle
 
 from .board import COLS, ROWS
 from .explain import Explanation
@@ -19,9 +19,17 @@ def plot(exp: Explanation, path: str | None = None):
             v = exp.board.grid[r, c]
             if v:
                 ax.add_patch(Circle((c, r), 0.32, fc="gold" if v == 1 else "dimgray", ec="black"))
-    if exp.members and len(exp.members[0]) == 1:  # cell-level: annotate each piece
+            else:  # Explicitly show empty cells
+                ax.add_patch(Rectangle((c - 0.5, r - 0.5), 1, 1, fill=False, edgecolor="black", lw=0.5))
+    if exp.members and len(exp.members[0]) == 1:  # cell-level: annotate pieces and empty spaces
         for p, [(r, c)] in zip(exp.phi, exp.members):
-            ax.text(c, r, f"{p:+.2f}", ha="center", va="center", fontsize=8)
+            if exp.board.grid[r, c] == 0:
+                color = im.cmap(im.norm(p))
+                ax.add_patch(Rectangle((c - 0.44, r - 0.44), 0.88, 0.88,
+                                       fc=color, ec="black", lw=1.2, zorder=2))
+            ax.text(c, r, f"{p:+.2f}", ha="center", va="center", fontsize=9,
+                    color="white" if abs(p) > lim * 0.65 else "black", zorder=3,
+                    bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.72))
     else:                                          # column-level: annotate under the axis
         by_col = {cells[0][1]: p for p, cells in zip(exp.phi, exp.members)}
         ax.set_xticks(range(COLS), [f"{c + 1}\n{by_col[c]:+.3f}" if c in by_col else str(c + 1)

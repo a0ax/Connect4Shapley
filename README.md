@@ -1,23 +1,23 @@
 # c4shap
 
 Exact Shapley values for the `steven0226/alphazero-connect4` network: which columns (or pieces)
-made it want this move?
+what made it want this move?
 
     pip install -e ".[az,dev]"
     pip install git+https://github.com/kuotunyu/alphazero-connect4     # the `az` package
 
     c4shap check                          # is the network being fed correctly? (run once)
-    c4shap 152637                         # explain the network's favourite move
+    c4shap 152637                         # explain pieces and playable empty spaces
     c4shap 152637 --move 3 --out a.png    # explain column 3 instead, save a heatmap
     c4shap 152637 --target value          # explain the value head instead
-    c4shap 4453 --players cells           # one player per piece (up to 16 pieces)
+    c4shap 4453 --players cells           # pieces plus playable empty spaces (up to 16 players)
 
 Move strings are columns 1-7, first player first. Replace the digits with your own game; the
 side to move is the one explained.
 
 ## How it works (the whole idea is in `explain.py`)
 
-1. **Players.** Each column's pieces are one player (<= 7 players). Or each piece, for small boards.
+1. **Players.** Each column's pieces are one player (<= 7 players). Or each piece plus one eligible empty space per column for small boards: the empty square immediately above the existing stack, or the bottom square if the column is empty.
 2. **Coalitions.** For every subset S of players, build the board that keeps S's pieces and
    removes everyone else's. That is 2^n boards (128 for 7 columns); one batched network call.
 3. **Value.** v(S) = the probability the network gives the explained move on that board
